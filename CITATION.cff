@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "Si vous utilisez ce projet dans vos travaux, merci de le citer comme ci-dessous."
+title: "MESI eBike — VAE connecté : relevé de mesures et exploitation par IA"
+abstract: >-
+  Projet de Master 1 MESI (Université de Strasbourg) développé autour d'un
+  vélo à assistance électrique Winora Sinus iX10 équipé d'un système Bosch.
+  Par rétro-ingénierie du bus CAN, un module ESP32 embarqué lit les données
+  des capteurs du vélo (vitesse, couple, puissance, état decharge de la
+  batterie) et les transmet en Bluetooth Low Energy à une application iOS
+  qui les stocke dans une base de données cloud Turso en vue de leur
+  exploitation par un algorithme d'optimisation énergétique.
+authors:
+  - family-names: Clavé
+    given-names: Dylan
+  - family-names: Roig
+    given-names: Ghislain
+version: 1.0.0
+date-released: 2026-05-18
+url: "https://github.com/czerwone/MESI-eBike"
+repository-code: "https://github.com/czerwone/MESI-eBike"
+license: MIT
+keywords:
+  - VAE
+  - vélo électrique
+  - bus CAN
+  - rétro-ingénierie
+  - ESP32
+  - Bluetooth Low Energy
+  - IoT
+  - intelligence artificielle
+  - optimisation énergétique
+  - Bosch
+  - application mobile iOS
+  - Turso
+references:
+  - type: report
+    title: "VAE connecté : relevé de mesures et exploitation par IA — Rapport de projet S2"
+    authors:
+      - family-names: Clavé
+        given-names: Dylan
+      - family-names: Roig
+        given-names: Ghislain
+    year: 2026
+    institution:
+      name: "Université de Strasbourg — Faculté de Physique et d'Ingénierie"
+    department: "Master 1 Mécatronique, Énergie et Systèmes Intelligents"
