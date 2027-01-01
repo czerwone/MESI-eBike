@@ -11,7 +11,7 @@ Projet de Master 1 **Mécatronique, Énergie et Systèmes Intelligents (MESI)** 
 **Année :** 2025–2026
 
 > [!NOTE]
-> **Transparence sur le développement :** Dans un souci de transparence, nous indiquons que l'application mobile iOS (Swift) a été développée en grande partie à l'aide d'outils de programmation assistée par intelligence artificielle (« vibe coding »). Le firmware ESP32 (C++), les scripts Python de rétro-ingénierie CAN et les scripts MATLAB ont été écrits manuellement. Nous assumons pleinement les choix techniques et architecturaux du projet, quelle que soit la méthode de production du code.
+> **Transparence sur le développement :** L'application mobile iOS (Swift) a été développée en grande partie à l'aide d'outils de programmation assistée par intelligence artificielle (« vibe coding »). Le firmware ESP32 (C++), les scripts Python de rétro-ingénierie CAN et les scripts MATLAB ont été écrits manuellement. Nous assumons pleinement les choix techniques et architecturaux du projet, quelle que soit la méthode de production du code.
 
 ---
 
@@ -83,55 +83,11 @@ Le système s'articule autour de trois blocs fonctionnels :
   <em>Diagramme de conception préliminaire du projet</em>
 </p>
 
-```
-┌─────────────┐     CAN      ┌──────────┐     BLE      ┌──────────────┐     HTTPS     ┌─────────────┐
-│  VAE Bosch  │ ───────────► │  ESP32   │ ───────────► │  iPhone      │ ────────────► │ Turso Cloud │
-│  (capteurs) │  500 kbps    │  module  │  caractéristiques│  (app iOS) │   libSQL      │  (SQLite)    │
-└─────────────┘              └──────────┘               └──────────────┘               └─────────────┘
-```
+
 
 1. **Acquisition** : le module ESP32 se connecte au bus CAN du vélo via la prise de recharge de la batterie (qui expose les lignes CAN-H et CAN-L) et lit les trames à 500 kbps.
 2. **Transmission locale** : l'ESP32 décode les trames d'intérêt et les transmet en BLE au smartphone.
 3. **Stockage distant** : l'application iOS envoie les données structurées (avec géolocalisation GPS) à une base de données Turso Cloud via HTTPS.
-
----
-
-## Rétro-ingénierie du bus CAN
-
-Le VAE est doté d'un système d'assistance **Bosch** dont les composants communiquent via le **protocole CAN** (Controller Area Network), standard industriel originate du secteur automobile.
-
-### Méthode
-
-L'accès au bus CAN se fait depuis le **port de recharge de la batterie Bosch**, qui expose les signaux CAN-H et CAN-L :
-
-<p align="center">
-  <img src="docs/figures/pins_batterie_bosch.png" alt="Pinout batterie Bosch" width="400"/>
-  <br/>
-  <em>Brochage de la prise de recharge de la batterie Bosch</em>
-</p>
-
-Un **oscilloscope** a d'abord été utilisé pour visualiser l'activité du bus et identifier les identifiants de trames par tests successifs (tourner la roue, appliquer un couple au pédalier, activer le moteur, etc.). Des **scripts Python** (voir [`can_reverse_engineering/`](can_reverse_engineering/)) ont ensuite permis d'écouter le flux BLE en temps réel, de filtrer les identifiants et de corréler les valeurs hexadécimales avec les grandeurs physiques.
-
-<p align="center">
-  <img src="docs/figures/intercan.png" alt="Méthode d'analyse" width="600"/>
-  <br/>
-  <em>Méthode d'analyse des données CAN par rétro-ingénierie</em>
-</p>
-
-### Identifiants CAN identifiés
-
-| Identifiant | Grandeur physique | Décodage |
-|-------------|-------------------|----------|
-| `0x03B` | Niveau d'assistance (Eco/Tour/Sport/Turbo) | `data[0]` |
-| `0x0D1` | Vitesse de la roue arrière | `(data[0] << 8) \| data[1]` × 0,01 km/h |
-| `0x0D2` | Vitesse de rotation du pédalier (cadence) | `(data[0] << 8) \| data[1]` tr/min |
-| `0x111` | État de charge de la batterie (SoC) | `data[6]` (%) |
-| `0x206` | Couple au pédalier | `(data[2] << 8) \| data[3]` × 0,1 N·m |
-| `0x101` | Puissance électrique instantanée | `(data[4] << 8) \| data[5]` × 0,1 W |
-| `0x202` | Autonomie estimée | `(data[4..7])` mètres |
-| `0x170` | Température du moteur | `(data[0] << 8) \| data[1]` (K × 100) |
-
-> Les données circulent **en clair** (non chiffrées) sur le bus CAN du constructeur. Les coefficients multiplicateurs ont été déterminés par corrélation avec la documentation communautaire (voir [Bibliographie](#bibliographie)).
 
 ---
 
@@ -181,25 +137,6 @@ Trois versions du firmware ont été développées (voir [`ESP32/src/sourcecode/
   <em>Architecture BLE de la version 2 — une caractéristique par grandeur physique</em>
 </p>
 
-Chaque caractéristique BLE possède un **descripteur utilisateur explicite** (nom + unité), rendant les données auto-descriptives sans besoin de documentation externe :
-
-| Caractéristique | UUID (extrait) | Unité |
-|-----------------|----------------|-------|
-| Assist Level | `a2f4b901...` | 1–4 (Eco→Turbo) |
-| Wheel Speed | `d20f8a3d...` | 1/100 km/h |
-| Pedal Speed | `f45797a6...` | tr/min |
-| Pedal Torque | `cc0a2290...` | 1/10 N·m |
-| Battery SOC | `b907868b...` | % |
-| Instant Power | `e5c8a1b4...` | 1/10 W |
-| Range | `d9b1c5e7...` | m |
-| Motor Temp | `a1b2c3d4...` | 1/100 K |
-
-<p align="center">
-  <img src="docs/figures/ble_lightblue.png" alt="Connexion BLE Lightblue" width="300"/>
-  <br/>
-  <em>Visualisation des caractéristiques BLE avec l'application Lightblue</em>
-</p>
-
 ### Dépendances
 
 - [ESP32-TWAI-CAN](https://github.com/handmade0octopus/ESP32-TWAI-CAN/) — bibliothèque CAN pour ESP32 (handmade0octopus, mdxs, DM6JM)
@@ -241,14 +178,6 @@ Version aboutie adaptée à l'architecture BLE v2 :
   <em>Application version 1.0 en cours d'enregistrement</em>
 </p>
 
-### Configuration requise
-
-1. Copier `credentials.example.swift` sous le nom `credentials.swift`
-2. Renseigner l'URL et le token de votre base Turso (voir [Stockage cloud Turso](#stockage-cloud-turso))
-3. Compiler et déployer sur iPhone via Xcode
-
-> **Sécurité :** le fichier `credentials.swift` est dans le `.gitignore` et ne doit **jamais** être commité.
-
 ---
 
 ## Stockage cloud Turso
@@ -280,24 +209,6 @@ CREATE TABLE IF NOT EXISTS data (
 
 L'application iOS utilise le **SDK Swift LibSQL** pour se connecter directement à la base distante en HTTPS — **aucun serveur web intermédiaire n'est nécessaire** pour la collecte de données.
 
-### Création de votre propre base Turso
-
-```bash
-# Installer le CLI Turso
-curl -sSfL https://get.tur.so/install.sh | bash
-
-# Créer une base de données
-turso db create mesi-ebike
-
-# Obtenir l'URL
-turso db show mesi-ebike --url
-
-# Générer un token d'authentification
-turso db tokens create mesi-ebike
-```
-
----
-
 ## Analyse des résultats (MATLAB)
 
 Le script [`matlab/analyse_resultats.m`](matlab/analyse_resultats.m) permet de visualiser les données collectées (fichier [`data/eBike.csv`](data/eBike.csv)) :
@@ -311,13 +222,6 @@ Le script [`matlab/analyse_resultats.m`](matlab/analyse_resultats.m) permet de v
   <br/>
   <em>Évolution de différents paramètres lors d'un parcours de 30 minutes</em>
 </p>
-
-### Utilisation
-
-```matlab
-% Dans MATLAB, placer eBike.csv dans le même dossier que le script
-analyse_resultats
-```
 
 ### Aperçu des données
 
@@ -372,48 +276,6 @@ MESI-eBike/
 └── docs/
     └── figures/                  # Figures du README et du rapport
 ```
-
----
-
-## Installation et utilisation
-
-### Prérequis
-
-- **ESP32** : Arduino IDE ou PlatformIO avec le support ESP32, bibliothèque [ESP32-TWAI-CAN](https://github.com/handmade0octopus/ESP32-TWAI-CAN/)
-- **iOS** : Xcode 15+, iPhone avec iOS 16+, compte développeur Apple (pour le BLE en arrière-plan)
-- **Python** : 3.9+ avec `bleak`, `pandas`, `matplotlib` (pour les scripts de rétro-ingénierie)
-- **MATLAB** : R2020+ (pour l'analyse des résultats)
-- **Turso** : compte sur [turso.tech](https://turso.tech) (offre gratuite suffisante)
-
-### Flasher l'ESP32
-
-1. Installer la bibliothèque ESP32-TWAI-CAN via le gestionnaire de bibliothèques Arduino
-2. Ouvrir `ESP32/src/sourcecode/ESP32CANv2.cpp`
-3. Sélectionner la carte **ESP32 Wroom 32 Dev-Kit**
-4. Compiler et flasher
-
-### Compiler l'application iOS
-
-1. Ouvrir `ios_app/MESI eBike/MESI eBike (Data Acq.).xcodeproj` dans Xcode
-2. Copier `credentials.example.swift` → `credentials.swift` et renseigner vos identifiants Turso
-3. Connecter un iPhone et lancer la compilation
-
-### Utiliser les scripts Python de rétro-ingénierie
-
-```bash
-cd can_reverse_engineering
-pip install bleak pandas matplotlib
-
-# Écouter toutes les trames CAN en BLE
-python CAN_monitor_BLEv2.py
-
-# Filtrer sur des IDs spécifiques
-python CAN_monitor_BLEv2.py --ids 0x0D1,0x206,0x111
-
-# Enregistrer dans un CSV avec décodage
-python AffichageCAN_CSV_Filtre.py --ids 0x101,0x0D3,0x0D4,0x048,0x206
-```
-
 ---
 
 ## Perspectives
