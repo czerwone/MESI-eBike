@@ -10,6 +10,9 @@ Projet de Master 1 **Mécatronique, Énergie et Systèmes Intelligents (MESI)** 
 **Encadrants :** Joël Fritsch, Pierre-Paul Zeil
 **Année :** 2025–2026
 
+> [!NOTE]
+> **Transparence sur le développement :** Dans un souci de transparence, nous indiquons que l'application mobile iOS (Swift) a été développée en grande partie à l'aide d'outils de programmation assistée par intelligence artificielle (« vibe coding »). Le firmware ESP32 (C++), les scripts Python de rétro-ingénierie CAN et les scripts MATLAB ont été écrits manuellement. Nous assumons pleinement les choix techniques et architecturaux du projet, quelle que soit la méthode de production du code.
+
 ---
 
 ## Table des matières
@@ -207,6 +210,9 @@ Chaque caractéristique BLE possède un **descripteur utilisateur explicite** (n
 ## Application mobile iOS
 
 L'application **MESI eBike** a été développée en **Swift** sous **Xcode**. Deux versions existent dans [`ios_app/`](ios_app/) :
+
+> [!NOTE]
+> Le code Swift de l'application a été produit en grande partie par **programmation assistée par IA** (« vibe coding »). Voir la note de transparence en tête de document.
 
 ### Version beta — `MESI eBike (beta)`
 
